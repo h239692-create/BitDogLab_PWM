@@ -1,0 +1,49 @@
+from machine import Pin, PWM, ADC
+import utime
+
+# Configuração do PWM no LED Verde (GPIO11)
+pwm = PWM(Pin(11))
+pwm.freq(1000)          # frequência inicial
+pwm.duty_u16(32768)     # duty cycle inicial (50%)
+
+# Joystick
+joy_x = ADC(Pin(27))  # eixo X → frequência
+joy_y = ADC(Pin(26))  # eixo Y → duty cycle
+
+# Botões (com pull-up interno)
+btn_a = Pin(10, Pin.IN, Pin.PULL_UP)  # incrementa
+btn_b = Pin(5, Pin.IN, Pin.PULL_UP)   # decrementa
+
+# Duty cycle atual
+duty = 32768
+
+while True:
+    # Leitura do joystick
+    freq_val = joy_x.read_u16()
+    duty_val = joy_y.read_u16()
+    
+    # Converte joystick X para frequência (100 Hz – 2000 Hz)
+    freq = int(100 + (freq_val / 65535) * 1900)
+    pwm.freq(freq)
+    
+    # Converte joystick Y para duty cycle
+    duty = duty_val
+    pwm.duty_u16(duty)
+
+    # Ajuste fino pelos botões
+    if not btn_a.value():   # pressionado = LOW
+        duty = min(65535, duty + 1000)
+        pwm.duty_u16(duty)
+        utime.sleep(0.1)
+    
+    if not btn_b.value():   # pressionado = LOW
+        duty = max(0, duty - 1000)
+        pwm.duty_u16(duty)
+        utime.sleep(0.1)
+
+    # Debug no shell do Thonny
+    print("Freq:", freq, "Duty:", duty)
+
+    utime.sleep(0.05)
+
+
